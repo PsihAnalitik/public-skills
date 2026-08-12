@@ -1,0 +1,9 @@
+{
+  "name": "prompt-guide-and-code-tags",
+  "description": "Two skills: belief-state prompt review/authoring (prompt-guide) and a greppable code annotation + review-thread grammar (code-tags).",
+  "version": "0.1.0",
+  "author": {
+    "name": "aksenov-ev1"
+  },
+  "license": "MIT"
+}
