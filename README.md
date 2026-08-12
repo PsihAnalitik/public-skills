@@ -1,6 +1,6 @@
-# Claude Code skills: `prompt-guide`, `code-tags`, `unit-testing`
+# Claude Code skills: `prompt-guide`, `code-tags`, `unit-testing`, `vertica-queries`
 
-Three production-tested [Claude Code](https://claude.com/claude-code) skills, extracted from
+Four production-tested [Claude Code](https://claude.com/claude-code) skills, extracted from
 a real Text-to-SQL agent codebase and de-identified for reuse.
 
 > **Content language: Russian.** The skill bodies, rubrics and templates are written in
@@ -12,6 +12,7 @@ a real Text-to-SQL agent codebase and de-identified for reuse.
 | **`prompt-guide`** | Reviews and authors LLM system prompts using a belief-state / semantic-interference methodology: rule map, 8-dimension rubric, severity-graded findings, and task-typed prompt skeletons (deterministic generator / search task / ReAct-MCP agent). |
 | **`code-tags`** | A greppable annotation grammar: long-lived `AI` notes in code (`KEYPOINT`, `WHY`, `DEBT`, `ASSUMPTION`, …) and temporary `CR` review threads where **`Q` (a question) is strictly not `FIX` (a change request)**. Includes a merge gate and IDE wiring. |
 | **`unit-testing`** | Writes unit tests against a `U1–U6` rubric — surface map before code, behavioural asserts, an edge-case taxonomy indexed *by input type*, and a coverage self-review over your own diff. |
+| **`vertica-queries`** | Query discipline for a **shared production Vertica cluster**: mandatory partition filters, why `LIMIT` doesn't bound work, per-plan memory budgets, catalog-first fact finding, dialect traps. Narrow audience, high stakes. |
 
 ---
 
@@ -88,20 +89,49 @@ before you call the task done — advisory, but reported to the user.
 The `p3/p2/p1/p0` weights are the same ones `code-tags` uses, so a coverage finding drops
 into the code as a `CR🟠p2 FIX …` thread without translation.
 
+## `vertica-queries` — what makes it different
+
+Every rule in it was earned by breaking something on a live cluster shared with production
+jobs. It is the narrowest skill here — Vertica 9.x only — and the most expensive one to
+learn the hard way:
+
+- **`LIMIT` bounds the output, not the work.** `SELECT DISTINCT col … LIMIT 20` builds the
+  full distinct set first; `ORDER BY … LIMIT 200` on a partitioned table reads the head of
+  *every* partition and merges them. One such query hung a cluster that was still recovering
+  after the session was killed.
+- **Memory is reserved for the whole plan, not per branch.** Thirteen `GROUP BY` branches in
+  one `UNION ALL` requested 65 GB against a 64 GB cap and were rejected outright. "One query
+  instead of many" is row-store intuition; in a column store it inverts.
+- **Catalog before data.** Columns, types, partitioning, projection sort order, partition
+  ranges and view definitions all come from `v_catalog` / `v_monitor` at zero scan cost — a
+  table of exactly which system view answers which question, with the field-name traps
+  (`table_column_name`, not `column_name`).
+- **Cost is not visible in the syntax.** Three separate misjudgements "by the look of the
+  SQL" are documented; `EXPLAIN` is free and settles it.
+
+Plus the dialect traps that cost real debugging time: no `strftime`, no `NULLS LAST` in 9.3,
+identifiers that cannot be parameterized, type strings that arrive with parameters (so
+`'int' in 'interval'` is a real bug), aliases silently lower-cased, and `NULL` arriving as
+`float('nan')` — which is truthy and survives an `is not None` check.
+
+Adapt the example table names and the partition-key convention (`day`) to your warehouse;
+everything else is cluster-generic.
+
 ---
 
 ## Install
 
-Copy either or both skill directories into your skills folder:
+Copy the skill directories you want into your skills folder:
 
 ```bash
 git clone https://github.com/<you>/claude-skills-public.git
 cp -r claude-skills-public/skills/prompt-guide ~/.claude/skills/      # personal, all projects
 cp -r claude-skills-public/skills/code-tags    .claude/skills/        # or per-project
 cp -r claude-skills-public/skills/unit-testing .claude/skills/
+cp -r claude-skills-public/skills/vertica-queries .claude/skills/   # only if you run Vertica
 ```
 
-Then invoke as `/prompt-guide` / `/code-tags` / `/unit-testing`, or just describe the task — the `description`
+Then invoke as `/prompt-guide` / `/code-tags` / `/unit-testing` / `/vertica-queries`, or just describe the task — the `description`
 frontmatter carries the triggers, so Claude picks the skill up on its own.
 
 The repo also ships a `.claude-plugin/plugin.json`, so it can be consumed as a Claude Code

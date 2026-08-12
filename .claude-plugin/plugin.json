@@ -1,6 +1,6 @@
 {
-  "name": "prompt-guide-and-code-tags",
-  "description": "Three skills: belief-state prompt review/authoring (prompt-guide), a greppable code annotation + review-thread grammar (code-tags), and unit-test authoring with a U1-U6 coverage rubric (unit-testing).",
+  "name": "engineering-skills",
+  "description": "Four skills: belief-state prompt review/authoring (prompt-guide), a greppable code annotation + review-thread grammar (code-tags), unit-test authoring with a U1-U6 coverage rubric (unit-testing), and production Vertica query discipline (vertica-queries).",
   "version": "0.1.0",
   "author": {
     "name": "aksenov-ev1"
