@@ -1,7 +1,7 @@
-# Claude Code skills: `prompt-guide` + `code-tags`
+# Claude Code skills: `prompt-guide`, `code-tags`, `unit-testing`
 
-Two production-tested [Claude Code](https://claude.com/claude-code) skills, extracted from a
-real Text-to-SQL agent codebase and de-identified for reuse.
+Three production-tested [Claude Code](https://claude.com/claude-code) skills, extracted from
+a real Text-to-SQL agent codebase and de-identified for reuse.
 
 > **Content language: Russian.** The skill bodies, rubrics and templates are written in
 > Russian; the methodology, the XML skeletons and the tag grammar are language-agnostic and
@@ -11,6 +11,7 @@ real Text-to-SQL agent codebase and de-identified for reuse.
 |---|---|
 | **`prompt-guide`** | Reviews and authors LLM system prompts using a belief-state / semantic-interference methodology: rule map, 8-dimension rubric, severity-graded findings, and task-typed prompt skeletons (deterministic generator / search task / ReAct-MCP agent). |
 | **`code-tags`** | A greppable annotation grammar: long-lived `AI` notes in code (`KEYPOINT`, `WHY`, `DEBT`, `ASSUMPTION`, …) and temporary `CR` review threads where **`Q` (a question) is strictly not `FIX` (a change request)**. Includes a merge gate and IDE wiring. |
+| **`unit-testing`** | Writes unit tests against a `U1–U6` rubric — surface map before code, behavioural asserts, an edge-case taxonomy indexed *by input type*, and a coverage self-review over your own diff. |
 
 ---
 
@@ -61,6 +62,32 @@ Weight is an emoji **plus** an ASCII twin (`🔴p3`) so humans scan and CI greps
 mandatory on `p3`/`p2` — an unowned tag rots. Merge gate: `rg "CR" -l` is empty and no open
 `p3`.
 
+## `unit-testing` — what makes it different
+
+Coverage tools tell you which *lines* ran. This skill is about whether a test would actually
+fail on a regression, and it is opinionated in three places:
+
+- **A surface map before the first test.** List the changed functions, branches and
+  error-paths first (`U1`); tests are written against the map, not by feel. Everything else
+  in the rubric hangs off that list.
+- **An edge-case taxonomy indexed by input type, not by virtue.** You look up "this function
+  takes a possibly-empty collection / a date / LLM JSON / a YAML config" and get the classes
+  that actually bite: `"0 rows"` matching inside `"20 rows"`; `""` / `None` / `[]` /
+  whitespace being four different contract outcomes; `set` iteration order cemented by an
+  assert (green locally, flaky across processes — and the real defect is the missing
+  tie-break in the *function*); a string where a list was expected, iterating character by
+  character. Every class came from a production incident.
+- **Not-coverage is named explicitly.** A test that transits through the code without
+  asserting its effect is not coverage (`U2`). A tautological assert, a type-only assert,
+  and `assert_called_once` on a private mock are defects (`U3`) — they pass under any
+  behaviour. `bad.md` shows four such tests, each graded in the rubric's finding format.
+
+Then a self-review pass over your own diff (`U1–U6`, severity `p3…p0`, one-line findings)
+before you call the task done — advisory, but reported to the user.
+
+The `p3/p2/p1/p0` weights are the same ones `code-tags` uses, so a coverage finding drops
+into the code as a `CR🟠p2 FIX …` thread without translation.
+
 ---
 
 ## Install
@@ -71,9 +98,10 @@ Copy either or both skill directories into your skills folder:
 git clone https://github.com/<you>/claude-skills-public.git
 cp -r claude-skills-public/skills/prompt-guide ~/.claude/skills/      # personal, all projects
 cp -r claude-skills-public/skills/code-tags    .claude/skills/        # or per-project
+cp -r claude-skills-public/skills/unit-testing .claude/skills/
 ```
 
-Then invoke as `/prompt-guide` / `/code-tags`, or just describe the task — the `description`
+Then invoke as `/prompt-guide` / `/code-tags` / `/unit-testing`, or just describe the task — the `description`
 frontmatter carries the triggers, so Claude picks the skill up on its own.
 
 The repo also ships a `.claude-plugin/plugin.json`, so it can be consumed as a Claude Code

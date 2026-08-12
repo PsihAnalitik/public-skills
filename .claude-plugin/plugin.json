@@ -1,6 +1,6 @@
 {
   "name": "prompt-guide-and-code-tags",
-  "description": "Two skills: belief-state prompt review/authoring (prompt-guide) and a greppable code annotation + review-thread grammar (code-tags).",
+  "description": "Three skills: belief-state prompt review/authoring (prompt-guide), a greppable code annotation + review-thread grammar (code-tags), and unit-test authoring with a U1-U6 coverage rubric (unit-testing).",
   "version": "0.1.0",
   "author": {
     "name": "aksenov-ev1"
