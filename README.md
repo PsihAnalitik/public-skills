@@ -1,7 +1,7 @@
-# Claude Code skills: `prompt-guide`, `code-tags`, `unit-testing`, `vertica-queries`
+# Claude Code skills: `prompt-guide`, `code-tags`, `unit-testing`, `vertica-queries`, `wiki-maintainer`
 
-Four production-tested [Claude Code](https://claude.com/claude-code) skills, extracted from
-a real Text-to-SQL agent codebase and de-identified for reuse.
+Five production-tested [Claude Code](https://claude.com/claude-code) skills, extracted from
+a real Text-to-SQL agent codebase and from an LLM agent workshop, de-identified for reuse.
 
 > **Content language: Russian.** The skill bodies, rubrics and templates are written in
 > Russian; the methodology, the XML skeletons and the tag grammar are language-agnostic and
@@ -13,6 +13,7 @@ a real Text-to-SQL agent codebase and de-identified for reuse.
 | **`code-tags`** | A greppable annotation grammar: long-lived `AI` notes in code (`KEYPOINT`, `WHY`, `DEBT`, `ASSUMPTION`, …) and temporary `CR` review threads where **`Q` (a question) is strictly not `FIX` (a change request)**. Includes a merge gate and IDE wiring. |
 | **`unit-testing`** | Writes unit tests against a `U1–U6` rubric — surface map before code, behavioural asserts, an edge-case taxonomy indexed *by input type*, and a coverage self-review over your own diff. |
 | **`vertica-queries`** | Query discipline for a **shared production Vertica cluster**: mandatory partition filters, why `LIMIT` doesn't bound work, per-plan memory budgets, catalog-first fact finding, dialect traps. Narrow audience, high stakes. |
+| **`wiki-maintainer`** | Runs a markdown knowledge base as a pipeline — *change spec → pages → acceptance* — with a subagent review gate, human confirmation, and run state on disk (`.workshop/<run>/`), so a run survives a session restart and resumes mid-phase. Compiled from a workshop pipeline, not hand-written. |
 
 ---
 
@@ -119,6 +120,33 @@ everything else is cluster-generic.
 
 ---
 
+## `wiki-maintainer` — what makes it different
+
+It is not a "write me a wiki page" prompt. It is a **compiled pipeline**: the same phase
+graph, review checklists and gate arithmetic that a Python workshop engine runs, emitted as
+markdown phases that the agent executes itself. Two consequences:
+
+- **State lives on disk, not in the context window.** `.workshop/<run>/state.json` is the
+  single source of truth for the current phase; artifacts are versioned (`v1.xml`, `v2.xml`)
+  with a `derived_from` link to their input. Restart the session mid-run and the agent reads
+  the state back and continues from the same phase — resume is not a mode, it is the normal
+  entry path.
+- **The gate is counted, not eyeballed.** Review runs in a *subagent* that sees the artifact
+  and its checklist but not how the artifact was written. Findings use a fixed severity
+  format, and the score is written out (`p3=0 p2=1 p1=3 → FAIL`) before any decision. A FAIL
+  returns the phase to RUNNING with the findings attached, and the version increments.
+
+Human confirmation is explicit: `hitl: required` phases are confirmed by a person even in
+autopilot mode — here, because a page written without source material is marked `unverified`
+and only a human can clear it.
+
+The skill ships a snapshot of the source wiki under `references/` as a *sample* of structure
+and methodology. Where it writes is a separate thing: the target wiki profile (root, index
+files, conventions file) is collected in phase 0 and stored in the run state, so the skill
+can maintain a knowledge base whose conventions differ from the sample's.
+
+---
+
 ## Install
 
 Copy the skill directories you want into your skills folder:
@@ -129,9 +157,10 @@ cp -r claude-skills-public/skills/prompt-guide ~/.claude/skills/      # personal
 cp -r claude-skills-public/skills/code-tags    .claude/skills/        # or per-project
 cp -r claude-skills-public/skills/unit-testing .claude/skills/
 cp -r claude-skills-public/skills/vertica-queries .claude/skills/   # only if you run Vertica
+cp -r claude-skills-public/skills/wiki-maintainer  .claude/skills/
 ```
 
-Then invoke as `/prompt-guide` / `/code-tags` / `/unit-testing` / `/vertica-queries`, or just describe the task — the `description`
+Then invoke as `/prompt-guide` / `/code-tags` / `/unit-testing` / `/vertica-queries` / `/wiki-maintainer`, or just describe the task — the `description`
 frontmatter carries the triggers, so Claude picks the skill up on its own.
 
 The repo also ships a `.claude-plugin/plugin.json`, so it can be consumed as a Claude Code
